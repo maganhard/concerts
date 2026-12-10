@@ -53,17 +53,19 @@ button,input{font:inherit}
 .sw{display:flex;gap:8px;align-items:center;font-size:15px;cursor:pointer;min-height:44px}
 .sw input{width:20px;height:20px;accent-color:var(--blue)}
 .gtog{display:none}
-.ced{border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;margin:6px 0;background:var(--card)}.ced p{margin:4px 0;font-size:14px;color:var(--mut)}.cx{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:var(--chip);border-radius:999px;padding:4px 4px 4px 14px;font-size:15px}.cx button{border:0;background:none;color:var(--ink);font-size:18px;width:36px;height:36px;border-radius:50%;cursor:pointer}.cx button:hover{background:var(--line)}.cmsg{min-height:1.2em}
+.ced{border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;margin:6px 0;background:var(--card)}.ced p{margin:4px 0;font-size:14px;color:var(--mut)}.cx{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:var(--chip);border-radius:999px;padding:4px 4px 4px 14px;font-size:15px}.cx small{color:var(--mut);font-size:12px}.cx button{border:0;background:none;color:var(--ink);font-size:18px;width:36px;height:36px;border-radius:50%;cursor:pointer}.cx button:hover{background:var(--line)}.cmsg{min-height:1.2em}
 .lnk{background:none;border:0;color:var(--blue);text-decoration:underline;cursor:pointer;font-size:14px;padding:8px 4px;min-height:40px}
 @media(max-width:700px){.lab{width:100%}.gtog{display:inline-flex}.genres.shut{display:none}.bar{position:static}}
 </style>
 <nav class="bar" aria-label="Filtres">
   <div class="row"><span class="lab">Ville</span><div class="row" id="fCity"></div><button class="lnk" id="cEdit" aria-expanded="false">Modifier mes villes</button></div>
   <div class="ced" id="cEd" hidden>
-    <p>Mes villes favorites. Un concert compte pour une ville s'il a lieu à moins de 30 km.</p>
+    <p>Mes villes favorites. Un concert compte pour une ville s'il a lieu à moins de 30 km. Ajouter une ville affiche ses concerts Ticketmaster tout de suite (avec ta clé).</p>
     <div class="row" id="cList"></div>
     <form class="row" id="cAdd"><input class="q" id="cNew" list="aCities" autocomplete="off" placeholder="Ajouter une ville…" aria-label="Ajouter une ville"><button class="c" type="submit">Ajouter</button><button class="lnk" type="button" id="cReset">Revenir aux villes de départ</button></form>
     <p class="cmsg" id="cMsg"></p>
+    <form class="row" id="tmF"><input class="q" id="tmK" autocomplete="off" placeholder="Clé Ticketmaster (facultatif)" aria-label="Clé API Ticketmaster"><button class="c" type="submit">Enregistrer la clé</button></form>
+    <p>La clé gratuite se crée sur <a href="https://developer.ticketmaster.com/" target="_blank" rel="noopener">developer.ticketmaster.com</a> (« Consumer Key »). Elle reste sur ce téléphone. Pour relever aussi les petites salles et les bars d'une nouvelle ville, ajoute-la sur la <a href="https://claude.ai/artifact/9uoBt6rSRNLpk1ZApaH2ZY" target="_blank" rel="noopener">page Claude</a>.</p>
   </div>
   <div class="row"><span class="lab">Lieu</span><div class="row" id="fType"></div></div>
   <div class="row"><span class="lab">Styles</span><button class="c gtog" id="gtog" aria-expanded="false">Choisir mes styles</button><div class="row genres shut" id="fGenre"></div><button class="lnk" id="gAll">Tous les styles</button></div>
@@ -172,7 +174,7 @@ tha:["Théâtre de Thalie","Montaigu","salle","https://thalie.terresdemontaigu.f
 zin:["Le Zinor","Montaigu","salle","https://zinor.fr/"]};
 const F="https://www.leferrailleur.fr/evenement/",M="https://metropole.nantes.fr/que-faire-a-nantes/agenda/",SK="https://www.songkick.com/concerts/",ZN="https://www.zenith-nantesmetropole.com/shows/",BA="https://billetterie-labouchedair.mapado.com/event/",PN="https://www.pannonica.com/agenda/",QM="https://quai-m.fr/agenda/";
 // [date, heure, artistes, lieu, styles, prix, lien, statut]
-const E=[
+const BUILT=[
 ["2026-12-10","20:00","Girls in Hawaii + 1re partie","stx","Rock|Pop","27 €",M+"97144277_girls-in-hawaii-1ere-partie-4870126","Complet"],
 ["2026-12-10","20:30","Liv del Estal + Ultranöuk","fer","Électro|Pop","dès 25,50 €",F+"liv-del-estal/5221"],
 ["2026-12-10","20:30","Renan Luce joue Repenti","bda","Chanson","",BA+"741612-renan-luce-joue-repenti","Complet"],
@@ -340,6 +342,7 @@ const E=[
 ["2027-11-25","","Christophe Willem","zen","Pop","",SK+"43230518-christophe-willem-at-zenith-de-nantes-metropole"],
 ["2027-12-08","","Leto","zen","Rap & R&B","",ZN+"LETO-22791"]
 ].map(r=>({d:r[0],t:r[1],a:r[2],v:r[3],g:r[4].split("|"),p:r[5],u:r[6],s:r[7]||""}));
+let E=BUILT.slice();
 
 const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ").trim();
 const km=(a,b)=>{const R=6371,r=x=>x*Math.PI/180,dl=r(b[0]-a[0]),dn=r(b[1]-a[1]);const h=Math.sin(dl/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dn/2)**2;return Math.round(2*R*Math.asin(Math.sqrt(h)))};
@@ -351,8 +354,55 @@ const BASE=["Nantes","Cholet","La Roche-sur-Yon","Montaigu"],CKEY="concerts-vill
 let CITIES=BASE.slice();
 try{const s=JSON.parse(localStorage.getItem(CKEY)||"null");if(Array.isArray(s)&&s.length)CITIES=s.filter(x=>typeof x==="string").slice(0,20)}catch(e){}
 const saveC=()=>{try{localStorage.setItem(CKEY,JSON.stringify(CITIES))}catch(e){}};
+const okD=s=>/^\d{4}-\d{2}-\d{2}$/.test(s);
+const safeU=u=>/^https:\/\//.test(String(u||""))?String(u):"";
+const slugC=s=>norm(s).replace(/ /g,"-").slice(0,60)||"ville";
+const TYS=["salle","bar","zenith"];
+let READY=false,EXT=[],TMEV=[],UPD={};
+function rebuild(){const cov=new Set(EXT.map(e=>norm(e.src)));
+  const all=BUILT.filter(e=>!cov.has(norm(V[e.v][1]))).concat(EXT);
+  const seen=new Set(all.map(e=>e.d+"|"+norm(e.a)));
+  E=all.concat(TMEV.filter(e=>!seen.has(e.d+"|"+norm(e.a))));
+  if(READY)render()}
+function applyExt(docs){EXT=[];UPD={};
+  for(const d of docs){if(!d||typeof d.city!=="string")continue;const c=d.city.slice(0,60);
+    if(d.lat!=null&&d.lon!=null&&isFinite(+d.lat)&&isFinite(+d.lon)){ORI[c]=[+d.lat,+d.lon];ALLC[c]=ORI[c]}
+    const vs=d.venues&&typeof d.venues==="object"?d.venues:{};
+    for(const [id,v] of Object.entries(vs))if(Array.isArray(v))V["x:"+id]=[String(v[0]||id),String(v[1]||c),TYS.includes(v[2])?v[2]:"salle",safeU(v[3])];
+    for(const r of Array.isArray(d.events)?d.events:[])if(Array.isArray(r)&&okD(String(r[0]))&&V["x:"+r[3]])
+      EXT.push({d:String(r[0]),t:String(r[1]||"").slice(0,13),a:String(r[2]||""),v:"x:"+r[3],g:String(r[4]||"Divers").split("|"),p:String(r[5]||""),u:String(r[6]||""),s:String(r[7]||""),src:c});
+    if(d.updated&&(!UPD[norm(c)]||d.updated>UPD[norm(c)]))UPD[norm(c)]=String(d.updated)}
+  rebuild()}
+const lastUp=c=>{const u=UPD[norm(c)];return u?" · à jour le "+new Date(u).toLocaleDateString("fr-FR"):BASE.includes(c)?" · relevé du 10/12":""};
+const CLAUDE_PAGE="https://claude.ai/artifact/9uoBt6rSRNLpk1ZApaH2ZY";
+let TMS={},TMC={},tmKey="";try{tmKey=localStorage.getItem("tm-key")||""}catch(e){}
+const GM={"Rock":"Rock","Alternative":"Rock","Metal":"Metal","Punk":"Punk & noise","Pop":"Pop","Hip-Hop/Rap":"Rap & R&B","R&B":"Rap & R&B","Dance/Electronic":"Électro","Electronic":"Électro","Jazz":"Jazz","Blues":"Soul, funk & blues","Soul":"Soul, funk & blues","Funk":"Soul, funk & blues","Folk":"Folk & monde","World":"Folk & monde","Latin":"Folk & monde","Reggae":"Reggae","Classical":"Classique","Chanson Francaise":"Chanson","French":"Chanson"};
+const covered=c=>BASE.includes(c)||!!UPD[norm(c)];
+function cityStatus(c){const t=TMS[norm(c)];return(lastUp(c)||" · pas encore relevée")+(t?" · "+t:"")}
+function syncCities(){mergeTM();tmAll()}
+function mergeTM(){TMEV=[];for(const [c,ev] of Object.entries(TMC)){if(!CITIES.includes(c)||covered(c))continue;
+  for(const e of ev){const id="tm:"+slugC(c)+":"+slugC(e.vn);if(!V[id])V[id]=[e.vn,c,e.big?"zenith":"salle",""];TMEV.push({d:e.d,t:e.t,a:e.a,v:id,g:e.g,p:e.p,u:e.u,s:e.s,src:c,tm:1})}}
+  rebuild()}
+async function tmCity(c){if(!tmKey||covered(c))return;const k="tm:"+norm(c);let ca=null;try{ca=JSON.parse(localStorage.getItem(k)||"null")}catch(e){}
+  if(ca&&Date.now()-ca.at<6*36e5&&Array.isArray(ca.ev)){TMC[c]=ca.ev;TMS[norm(c)]=ca.ev.length+" via Ticketmaster";mergeTM();return}
+  const fc=findC(c),s=new Date(),e2=new Date();e2.setFullYear(e2.getFullYear()+1);const iso=d=>d.toISOString().slice(0,19)+"Z";
+  const q=new URLSearchParams({apikey:tmKey,classificationName:"music",size:"200",sort:"date,asc",locale:"*",startDateTime:iso(s),endDateTime:iso(e2)});
+  if(fc){q.set("latlong",fc[1][0]+","+fc[1][1]);q.set("radius","30");q.set("unit","km")}else q.set("city",c);
+  TMS[norm(c)]="Ticketmaster…";
+  try{const r=await fetch("https://app.ticketmaster.com/discovery/v2/events.json?"+q);
+    if(r.status===401){TMS[norm(c)]="clé Ticketmaster refusée";return}if(!r.ok)throw 0;const j=await r.json();
+    const ev=(((j||{})._embedded||{}).events||[]).map(x=>{const vn=((x._embedded||{}).venues||[])[0]||{},name=String(vn.name||"Salle"),st=(x.dates||{}).start||{};
+      const cl=(x.classifications||[])[0]||{},pr=(x.priceRanges||[])[0];
+      return{d:String(st.localDate||""),t:String(st.localTime||"").slice(0,5),a:String(x.name||""),vn:name,big:/z[ée]nith|arena|ar[ée]na|stade|stadium|palais|dome|dôme/i.test(name),
+        g:[GM[(cl.genre||{}).name]||GM[(cl.subGenre||{}).name]||"Divers"],p:pr&&pr.min?"dès "+Math.round(pr.min)+" €":"",u:safeU(x.url),s:(((x.dates||{}).status||{}).code==="offsale")?"Complet":""}}).filter(e=>okD(e.d)&&e.a);
+    TMC[c]=ev;try{localStorage.setItem(k,JSON.stringify({at:Date.now(),ev}))}catch(e){}TMS[norm(c)]=ev.length+" via Ticketmaster";mergeTM()}
+  catch(e){TMS[norm(c)]="Ticketmaster indisponible"}
+  if(!$("cEd").hidden)cities(true)}
+function tmAll(){if(tmKey)CITIES.forEach(c=>tmCity(c))}
+async function onCityAdded(name){if(!tmKey)return" Ajoute ta clé Ticketmaster ci-dessous pour voir ses concerts tout de suite. Pour les petites salles et les bars, ajoute-la aussi sur la page Claude.";
+  await tmCity(name);const n=(TMC[name]||[]).length;return(n?` ${n} concert${n>1?"s":""} trouvé${n>1?"s":""} sur Ticketmaster.`:" Aucun concert trouvé sur Ticketmaster.")+" Pour les petites salles et les bars, ajoute-la aussi sur la page Claude."}
 const near=(fav,vc)=>{const a=findC(fav),b=ORI[vc];return a&&b?km(a[1],b)<=30:norm(fav)===norm(vc)};
-const TYPES=[["salle","Petites salles"],["bar","Bars"],["zenith","Zénith"]];
+const TYPES=[["salle","Petites salles"],["bar","Bars"],["zenith","Zénith et grandes salles"]];
 const GENRES=["Rock","Metal","Punk & noise","Pop","Chanson","Rap & R&B","Électro","Jazz","Soul, funk & blues","Folk & monde","Reggae","Classique","Tribute","Divers"];
 const KEY="concerts-filtres-v1";
 let st={c:[],ty:[],g:[],q:"",hf:false};
@@ -366,16 +416,16 @@ const chips=(el,list,key,cls)=>{el.innerHTML=list.map(x=>{const v=Array.isArray(
 st.c=st.c.filter(c=>CITIES.includes(c));
 chips($("fCity"),CITIES,"c","t");chips($("fType"),TYPES,"ty","t");chips($("fGenre"),GENRES,"g","");
 const cMsg=t=>$("cMsg").textContent=t;
-function cities(){$("cList").innerHTML=CITIES.length?CITIES.map((c,i)=>`<span class="cx">${esc(c)}<button data-i="${i}" aria-label="Retirer ${esc(c)}">×</button></span>`).join(""):`<span class="cmsg">Aucune ville : tous les concerts s'affichent.</span>`;
-  chips($("fCity"),CITIES,"c","t");fillFrom();saveC();save();render()}
+function cities(remote){$("cList").innerHTML=CITIES.length?CITIES.map((c,i)=>`<span class="cx">${esc(c)}<small>${esc(cityStatus(c))}</small><button data-i="${i}" aria-label="Retirer ${esc(c)}">×</button></span>`).join(""):`<span class="cmsg">Aucune ville : tous les concerts s'affichent.</span>`;
+  chips($("fCity"),CITIES,"c","t");fillFrom();saveC();if(!remote)syncCities();save();if(READY)render()}
 $("cEdit").onclick=e=>{const ed=$("cEd"),o=ed.hidden;ed.hidden=!o;e.currentTarget.setAttribute("aria-expanded",o);if(o)cities()};
 $("cList").onclick=e=>{const b=e.target.closest("button[data-i]");if(!b)return;const c=CITIES.splice(+b.dataset.i,1)[0];st.c=st.c.filter(x=>x!==c);cMsg(`${c} retirée.`);cities()};
-$("cAdd").onsubmit=e=>{e.preventDefault();const raw=$("cNew").value.trim();if(!raw)return;const fc=findC(raw),name=fc?fc[0]:raw.replace(/\s+/g," ");
+$("cAdd").onsubmit=async e=>{e.preventDefault();const raw=$("cNew").value.trim();if(!raw)return;const fc=findC(raw),name=fc?fc[0]:raw.replace(/\s+/g," ");
   if(CITIES.some(c=>norm(c)===norm(name))){cMsg(`${name} est déjà dans tes villes.`);return}
   if(CITIES.length>=20){cMsg("20 villes au maximum.");return}
-  CITIES.push(name);$("cNew").value="";
+  CITIES.push(name);$("cNew").value="";cities();cMsg(name+" ajoutée…");const extra=await onCityAdded(name);
   const n=E.filter(ev=>pd(ev.d)>=today&&near(name,V[ev.v][1])).length;
-  cMsg(n?`${name} ajoutée : ${n} concert${n>1?"s":""} dans l'agenda à moins de 30 km.`:`${name} ajoutée. L'agenda ne couvre pas encore cette ville : tu peux t'en servir pour la recherche d'artistes et les alertes.`);cities()};
+  cMsg(n?`${name} ajoutée : ${n} concert${n>1?"s":""} dans l'agenda à moins de 30 km.`:`${name} ajoutée.`+extra);cities(true)};
 $("cReset").onclick=()=>{CITIES=BASE.slice();st.c=[];cMsg("Villes de départ rétablies.");cities()};
 function fillFrom(){const o=[...CITIES,...Object.keys(ALLC).filter(c=>!CITIES.includes(c))];$("aCities").innerHTML=o.map(c=>`<option value="${esc(c)}"></option>`).join("");
   const f=$("aFrom");if(!f.value||(!CITIES.includes(f.value)&&BASE.includes(f.value)))f.value=CITIES[0]||""}
@@ -390,7 +440,7 @@ const pd=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
 const lim2=new Date(today);lim2.setMonth(lim2.getMonth()+2);
 const lim12=new Date(today);lim12.setFullYear(lim12.getFullYear()+1);
 const fD=new Intl.DateTimeFormat("fr-FR",{weekday:"short"}),fM=new Intl.DateTimeFormat("fr-FR",{month:"long",year:"numeric"});
-const TL={salle:"Petite salle",bar:"Bar",zenith:"Zénith"};
+const TL={salle:"Petite salle",bar:"Bar",zenith:"Grande salle"};
 
 function render(){
   const out=E.filter(e=>{const v=V[e.v],dt=pd(e.d);
@@ -412,8 +462,8 @@ function card(e){const v=V[e.v],dt=pd(e.d),ty=v[2];
   return `<article class="tk ${ty==="zenith"?"z":ty==="bar"?"b":""}">
   <div class="stub"><span class="dw">${esc(fD.format(dt).replace(".",""))}</span><span class="dn">${dt.getDate()}</span>${e.t?`<span class="tm">${esc(e.t.replace(":","h"))}</span>`:""}</div>
   <div class="bd"><p class="ar">${esc(e.a)}</p><p class="ve">${esc(v[0])} · ${esc(v[1])}</p>
-  <div class="tags"><span class="tg ty">${TL[ty]}</span>${e.g.map(g=>`<span class="tg">${esc(g)}</span>`).join("")}</div>
-  <div class="ft">${e.p?`<span class="pr">${esc(e.p)}</span>`:""}${e.s?`<span class="st ${e.s==="Complet"?"":"soon"}">${esc(e.s)}</span>`:""}<a class="go" href="${esc(e.u)}" target="_blank" rel="noopener">Infos et billets →</a></div></div></article>`}
+  <div class="tags"><span class="tg ty">${TL[ty]}</span>${e.tm?`<span class="tg">Ticketmaster</span>`:""}${e.g.map(g=>`<span class="tg">${esc(g)}</span>`).join("")}</div>
+  <div class="ft">${e.p?`<span class="pr">${esc(e.p)}</span>`:""}${e.s?`<span class="st ${e.s==="Complet"?"":"soon"}">${esc(e.s)}</span>`:""}${safeU(e.u)?`<a class="go" href="${esc(safeU(e.u))}" target="_blank" rel="noopener">Infos et billets →</a>`:""}</div></div></article>`}
 // ---- Alertes artistes ----
 fillFrom();
 const slugId=s=>norm(s).replace(/ /g,"-").slice(0,60)||"artiste";
@@ -422,13 +472,16 @@ function localHits(name){const n=norm(name);if(n.length<2)return[];return E.filt
 function showLocal(){const name=$("aName").value.trim(),el=$("aLocal");if(!name){el.textContent="";return}
   const fc=findC($("aFrom").value),r=+$("aKm").value||200;
   const h=localHits(name).filter(e=>!fc||km(fc[1],ORI[V[e.v][1]])<=r);
-  el.innerHTML=h.length?`<b>Dans l'agenda${fc?"":" (distance à confirmer)"} :</b> `+h.map(e=>`<a href="${esc(e.u)}" target="_blank" rel="noopener">${esc(fDay.format(pd(e.d)))}, ${esc(V[e.v][0])}</a>`).join(" · "):`Aucune date de « ${esc(name)} » dans l'agenda actuel. Crée une alerte sur la page Claude pour être prévenu dès qu'une date est annoncée.`}
+  el.innerHTML=h.length?`<b>Dans l'agenda${fc?"":" (distance à confirmer)"} :</b> `+h.map(e=>`<a href="${esc(safeU(e.u)||"#")}" target="_blank" rel="noopener">${esc(fDay.format(pd(e.d)))}, ${esc(V[e.v][0])}</a>`).join(" · "):`Aucune date de « ${esc(name)} » dans l'agenda actuel. Crée une alerte sur la page Claude pour être prévenu dès qu'une date est annoncée.`}
 $("aSearch").onclick=showLocal;
 $("aName").oninput=()=>{clearTimeout(window.__t);window.__t=setTimeout(showLocal,250)};
 $("af").onsubmit=e=>{e.preventDefault();showLocal()};
 
 $("venues").innerHTML=Object.values(V).map(v=>`<li><a href="${esc(v[3])}" target="_blank" rel="noopener">${esc(v[0])}</a> · ${esc(v[1])}</li>`).join("");
-render();
+READY=true;rebuild();
+$("tmK").value=tmKey;
+$("tmF").onsubmit=e=>{e.preventDefault();tmKey=$("tmK").value.trim();try{tmKey?localStorage.setItem("tm-key",tmKey):localStorage.removeItem("tm-key")}catch(x){}cMsg(tmKey?"Clé enregistrée, recherche en cours…":"Clé retirée.");TMC={};tmAll();cities(true)};
+fetch("events.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.cities))applyExt(j.cities)}).catch(()=>{}).finally(()=>{mergeTM();tmAll()});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
 </script>
