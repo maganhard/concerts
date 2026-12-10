@@ -58,7 +58,7 @@ button,input{font:inherit}
 @media(max-width:700px){.lab{width:100%}.gtog{display:inline-flex}.genres.shut{display:none}.bar{position:static}}
 </style>
 <nav class="bar" aria-label="Filtres">
-  <div class="row"><span class="lab">Ville</span><div class="row" id="fCity"></div><button class="lnk" id="cEdit" aria-expanded="false">Modifier mes villes</button></div>
+  <div class="row"><span class="lab">Ville</span><div class="row" id="fCity"></div><button class="lnk" id="cEdit" aria-expanded="false">Modifier mes villes</button><button class="c" id="goS" type="button">Lancer la recherche</button><span id="goMsg" style="font-size:14px;color:var(--mut)" aria-live="polite"></span></div>
   <div class="ced" id="cEd" hidden>
     <p>Mes villes favorites. Un concert compte pour une ville s'il a lieu à moins de 30 km. Ajouter une ville affiche ses concerts Ticketmaster tout de suite (avec ta clé).</p>
     <div class="row" id="cList"></div>
@@ -477,6 +477,10 @@ $("aSearch").onclick=showLocal;
 $("aName").oninput=()=>{clearTimeout(window.__t);window.__t=setTimeout(showLocal,250)};
 $("af").onsubmit=e=>{e.preventDefault();showLocal()};
 
+$("goS").onclick=async()=>{const m=t=>$("goMsg").textContent=t;$("goS").disabled=true;m("Mise à jour…");
+  try{const r=await fetch("events.json",{cache:"no-store"});if(r.ok){const j=await r.json();if(j&&Array.isArray(j.cities))applyExt(j.cities)}}catch(e){}
+  if(tmKey){CITIES.forEach(c=>{try{localStorage.removeItem("tm:"+norm(c))}catch(e){}});TMC={};await Promise.all(CITIES.map(c=>tmCity(c)))}
+  $("goS").disabled=false;m((tmKey?"Relevés et Ticketmaster rechargés.":"Relevés rechargés.")+" Pour un nouveau relevé des salles et des bars, utilise ce bouton sur la page Claude.")};
 $("venues").innerHTML=Object.values(V).map(v=>`<li><a href="${esc(v[3])}" target="_blank" rel="noopener">${esc(v[0])}</a> · ${esc(v[1])}</li>`).join("");
 READY=true;rebuild();
 $("tmK").value=tmKey;
