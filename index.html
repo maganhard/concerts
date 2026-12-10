@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Concerts Nantes, Cholet, Vendée</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ff3d7f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="claude:search" content="Agenda de concerts filtrable pour Nantes, Cholet, La Roche-sur-Yon et Montaigu : petites salles et bars sur deux mois, Zénith de Nantes sur un an. On filtre par ville, type de lieu et style musical, on cherche un artiste et ses dates dans un rayon choisi. Installable sur téléphone. Liste façon billets de concert imprimés en rose et bleu riso.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sortie entre amis, direct, festif mais lisible
+   IDEA: une pile de billets de concert imprimés en risographie, talon daté à gauche
+   PICTURE: la liste de billets elle-même, en tête, sous un titre modeste
+   COLOUR and TYPE: papier blanc, rose riso #ff3d7f dominant, bleu riso #2340ff, encre noire ; nuit bleu profond. Archivo condensé 900 + Archivo
+   LAYOUT: bandeau titre + filtres collants, mois en grands intertitres, billets en grille fluide */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf8,#0d1130);--ink:light-dark(#111118,#eef0ff);--mut:light-dark(#5b5d6b,#a9aed6);--pink:#ff3d7f;--blue:light-dark(#2340ff,#7d93ff);--card:light-dark(#fff,#161b45);--line:light-dark(#e3e3ea,#2a3170);--chip:light-dark(#f0f0f5,#1d2358)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Archivo,sans-serif;font-stretch:70%;font-weight:900;line-height:1.05;text-wrap:balance}
+a{color:inherit}
+button,input{font:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--pink);color:#140612;padding:clamp(22px,3.5vw,44px) max(5vw,16px) 18px}
+.top h1{font-size:clamp(34px,6vw,52px);margin:0;max-width:20ch}
+.top p{margin:8px 0 0;max-width:62ch;font-size:16px}
+.top .meta{font-size:13px;margin-top:10px;opacity:.85}
+</style>
+<header class="top">
+  <h1>Les prochains concerts autour de chez toi</h1>
+  <p>Petites salles et bars sur deux mois, Zénith de Nantes sur un an. Nantes et sa métropole, Cholet, La Roche-sur-Yon et Montaigu réunis au même endroit.</p>
+  <div class="meta">Programmations relevées le 10 décembre 2026 sur les sites des salles et les agendas publics.</div>
+</header>
+
+<style>
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+.lab{font-size:13px;color:var(--mut);width:64px;flex:none}
+.c{border:1.5px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;font-size:15px;white-space:nowrap}
+.c[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.c.t[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.q{flex:1 1 220px;max-width:360px;min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card);color:var(--ink);font-size:16px}
+.sw{display:flex;gap:8px;align-items:center;font-size:15px;cursor:pointer;min-height:44px}
+.sw input{width:20px;height:20px;accent-color:var(--blue)}
+.gtog{display:none}
+.lnk{background:none;border:0;color:var(--blue);text-decoration:underline;cursor:pointer;font-size:14px;padding:8px 4px;min-height:40px}
+@media(max-width:700px){.lab{width:100%}.gtog{display:inline-flex}.genres.shut{display:none}.bar{position:static}}
+</style>
+<nav class="bar" aria-label="Filtres">
+  <div class="row"><span class="lab">Ville</span><div class="row" id="fCity"></div></div>
+  <div class="row"><span class="lab">Lieu</span><div class="row" id="fType"></div></div>
+  <div class="row"><span class="lab">Styles</span><button class="c gtog" id="gtog" aria-expanded="false">Choisir mes styles</button><div class="row genres shut" id="fGenre"></div><button class="lnk" id="gAll">Tous les styles</button></div>
+  <div class="row"><input class="q" id="q" type="search" placeholder="Artiste ou salle…" aria-label="Rechercher un artiste ou une salle"><label class="sw"><input type="checkbox" id="hideFull"> Masquer les complets</label><span id="count" style="font-size:14px;color:var(--mut)"></span></div>
+</nav>
+
+<style>
+main{padding:8px max(5vw,16px) 40px;max-width:1240px}
+.mo{font-size:clamp(30px,4.5vw,44px);margin:34px 0 14px;color:var(--blue)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+.tk{display:grid;grid-template-columns:76px minmax(0,1fr);background:var(--card);border:1.5px solid var(--line);border-radius:12px;overflow:hidden;animation:in .35s ease both}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.stub{background:var(--pink);color:#140612;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 4px;border-right:2px dashed var(--bg);text-align:center}
+.tk.z .stub{background:var(--blue);color:#fff}
+.tk.b .stub{background:#ffd23d;color:#1b1400}
+.stub .dw{font-size:13px;text-transform:capitalize}
+.stub .dn{font-size:36px;font-weight:900;font-stretch:70%;line-height:1}
+.stub .tm{font-size:13px;margin-top:4px;white-space:nowrap}
+.bd{padding:12px 14px}
+.ar{font-weight:800;font-size:18px;line-height:1.2;margin:0 0 4px;overflow-wrap:anywhere}
+.ve{font-size:15px;color:var(--mut);margin:0}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+.tg{font-size:13px;padding:2px 9px;border-radius:999px;background:var(--chip)}
+.ty{font-weight:700}
+.ft{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:10px;font-size:14px}
+.pr{white-space:nowrap}
+.st{font-size:13px;font-weight:800;color:#fff;background:#d1004f;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.st.soon{background:#b06a00}
+.go{margin-left:auto;color:var(--blue);font-weight:700;white-space:nowrap;padding:6px 0}
+.empty{padding:40px 0;font-size:18px;color:var(--mut);max-width:50ch}
+</style>
+<style>
+.al{background:var(--card);border:1.5px solid var(--line);border-radius:14px;margin:18px max(5vw,16px) 0;padding:16px 18px;max-width:1240px}
+.al h2{font-size:28px;margin:0 0 4px}
+.al p{margin:0 0 10px;color:var(--mut);font-size:15px;max-width:70ch}
+.af{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.af label{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:4px}
+.af input,.af select{min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);color:var(--ink);font-size:16px}
+.af .ai{width:min(100%,260px)}.af .rk{width:110px}
+.btn{min-height:44px;border:0;border-radius:10px;padding:8px 16px;background:var(--pink);color:#140612;font-weight:800;cursor:pointer}
+.btn.s{background:var(--chip);color:var(--ink);border:1.5px solid var(--line)}
+.loc{font-size:15px;margin:10px 0 0}
+.alist{display:grid;gap:10px;margin-top:14px}
+.ai2{border-top:1px solid var(--line);padding-top:10px}
+.ah{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ah b{font-size:17px}
+.ah .x{margin-left:auto;background:none;border:0;color:var(--mut);text-decoration:underline;cursor:pointer;min-height:40px}
+.fl{list-style:none;padding:0;margin:6px 0 0;font-size:15px}
+.fl li{padding:3px 0}
+.nw{font-size:12px;font-weight:800;background:var(--pink);color:#140612;border-radius:6px;padding:1px 6px;margin-right:6px}
+.msg{font-size:14px;color:var(--mut);margin-top:8px}
+</style>
+<section class="al" aria-labelledby="alt">
+  <h2 id="alt">Mes alertes artistes</h2>
+  <p>Cherche un artiste autour d'une ville : ses dates présentes dans l'agenda s'affichent tout de suite. Les alertes (vérifiées chaque soir, avec notification) se gèrent sur la page Claude, connectée à ton compte.</p>
+  <form class="af" id="af">
+    <label>Artiste<input class="ai" id="aName" required autocomplete="off" placeholder="ex. Feu! Chatterton"></label>
+    <label>Autour de<input class="ai" id="aFrom" list="aCities" value="Nantes" autocomplete="off" required placeholder="Ville de ton choix"><datalist id="aCities"></datalist></label>
+    <label>Rayon (km)<input class="rk" id="aKm" type="number" min="10" max="1500" step="10" value="200"></label>
+    <button class="btn s" type="button" id="aSearch">Chercher</button>
+    <a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="https://claude.ai/artifact/9uoBt6rSRNLpk1ZApaH2ZY" target="_blank" rel="noopener">Gérer mes alertes ↗</a>
+  </form>
+  <div class="loc" id="aLocal" aria-live="polite"></div>
+  </section>
+
+<main id="list" aria-live="polite"></main>
+
+<style>
+.foot{border-top:1px solid var(--line);padding:28px max(5vw,16px) 48px;font-size:15px;color:var(--mut)}
+.foot h2{font-size:28px;color:var(--ink);margin:0 0 10px}
+.foot ul{columns:2 260px;padding-left:18px;margin:10px 0}
+.foot li{margin:3px 0;break-inside:avoid}
+.foot p{max-width:70ch}
+</style>
+<footer class="foot">
+  <h2>À savoir</h2>
+  <p>Les bars publient surtout leur programmation sur Instagram, au jour le jour : seuls ceux qui annoncent leurs dates à l'avance apparaissent ici (Bar'ouf, AK Shelter, Cold Crash…). Pour Cholet et Montaigu, l'offre de concerts est plus mince en hiver, et la liste l'est aussi. Vérifie toujours la date et le prix sur le lien avant d'acheter.</p>
+  <p>Agendas complets des salles :</p>
+  <ul id="venues"></ul>
+</footer>
+
+<script>
+{
+const V={
+zen:["Zénith Nantes Métropole","Nantes","zenith","https://www.zenith-nantesmetropole.com/"],
+stx:["Stereolux","Nantes","salle","https://www.stereolux.org/agenda"],
+fer:["Le Ferrailleur","Nantes","salle","https://www.leferrailleur.fr/agenda"],
+pan:["Pannonica","Nantes","salle","https://www.pannonica.com/"],
+bda:["La Bouche d'Air, salle Paul Fort","Nantes","salle","https://www.labouchedair.com/"],
+sof:["La Soufflerie, Rezé","Nantes","salle","https://www.lasoufflerie.org/"],
+bks:["La BaraKaSon, Rezé","Nantes","salle","https://www.songkick.com/metro-areas/28901-france-nantes"],
+car:["La Carrière, Saint-Herblain","Nantes","salle","https://www.songkick.com/metro-areas/28901-france-nantes"],
+jea:["Théâtre de Jeanne","Nantes","salle","https://metropole.nantes.fr/que-faire-a-nantes/agenda"],
+cap:["Capellia, La Chapelle-sur-Erdre","Nantes","salle","https://www.songkick.com/metro-areas/28901-france-nantes"],
+ccr:["Cold Crash","Nantes","bar","https://www.songkick.com/metro-areas/28901-france-nantes"],
+aks:["AK Shelter","Nantes","bar","https://www.songkick.com/metro-areas/28901-france-nantes"],
+bsh:["Black Shelter, Carquefou","Nantes","bar","https://www.songkick.com/metro-areas/28901-france-nantes"],
+bbo:["BB'O Café Culturel","Nantes","bar","https://www.songkick.com/metro-areas/28901-france-nantes"],
+mac:["La Motte aux Cochons","Nantes","bar","https://www.songkick.com/metro-areas/28901-france-nantes"],
+jdv:["Jardin de Verre","Cholet","salle","https://www.jardindeverre.fr/la-saison"],
+bar:["Le Bar'ouf","Cholet","bar","https://www.songkick.com/metro-areas/28862-france-cholet"],
+tsl:["Théâtre Saint-Louis","Cholet","salle","https://www.jds.fr/cholet/agenda/musique-et-concerts-96_B"],
+qm:["Quai M","La Roche-sur-Yon","salle","https://quai-m.fr/agenda"],
+gr:["Le Grand R, Le Manège","La Roche-sur-Yon","salle","https://www.legrandr.com/"],
+tha:["Théâtre de Thalie","Montaigu","salle","https://thalie.terresdemontaigu.fr/"],
+zin:["Le Zinor","Montaigu","salle","https://zinor.fr/"]};
+const F="https://www.leferrailleur.fr/evenement/",M="https://metropole.nantes.fr/que-faire-a-nantes/agenda/",SK="https://www.songkick.com/concerts/",ZN="https://www.zenith-nantesmetropole.com/shows/",BA="https://billetterie-labouchedair.mapado.com/event/",PN="https://www.pannonica.com/agenda/",QM="https://quai-m.fr/agenda/";
+// [date, heure, artistes, lieu, styles, prix, lien, statut]
+const E=[
+["2026-12-10","20:00","Girls in Hawaii + 1re partie","stx","Rock|Pop","27 €",M+"97144277_girls-in-hawaii-1ere-partie-4870126","Complet"],
+["2026-12-10","20:30","Liv del Estal + Ultranöuk","fer","Électro|Pop","dès 25,50 €",F+"liv-del-estal/5221"],
+["2026-12-10","20:30","Renan Luce joue Repenti","bda","Chanson","",BA+"741612-renan-luce-joue-repenti","Complet"],
+["2026-12-10","","Fatoumata Diawara","cap","Folk & monde","",SK+"43371740-fatoumata-diawara-at-espace-culturel-capellia"],
+["2026-12-11","21:00","Juste Shani + Almä Mango","stx","Pop|Rap & R&B","16,80 €",M+"juste-shani-1ere-partie","Complet"],
+["2026-12-11","20:30","Krav Boca, Princesse Toucan + Weirdos","fer","Punk & noise|Rap & R&B|Électro","",F+"krav-boca-princesse-toucan/5235"],
+["2026-12-11","20:30","Zerzura","jdv","Folk & monde","",'https://www.jardindeverre.fr/spectacles/zerzura/'],
+["2026-12-11","","Commandant Costo","mac","Divers","",SK+"43535182-commandant-costo-at-la-motte-aux-cochons"],
+["2026-12-12","","Les Vulves Assassines","stx","Punk & noise","",SK+"43188211-les-vulves-assassines-at-stereolux"],
+["2026-12-12","20:30","Lost in Kyiv, Årabrot, Kumulus","fer","Rock|Punk & noise","",F+"lost-in-kyiv/5307"],
+["2026-12-12","","In Der Welt","bbo","Divers","",SK+"43490346-in-der-welt-at-bbo-cafe-culturel"],
+["2026-12-12","","Autrement Dit Johnny","tha","Chanson|Tribute","",'https://www.jds.fr/montaigu-vendee/concerts/autrement-dit-johnny-1767629_A'],
+["2026-12-13","17:30","Jean-Luc Thomas Septet, « Sillons »","pan","Jazz|Folk & monde","",PN+"jean-luc-thomas-septet-sillons/"],
+["2026-12-14","","K-Pop Forever !","zen","Pop|Tribute","",ZN+"K-POP%20FOREVER%20!%20-22065"],
+["2026-12-15","20:00","Feu! Chatterton","zen","Chanson|Rock","",ZN+"FEU!%20CHATTERTON-21382"],
+["2026-12-15","20:00","Katerine & Dominique A : Manque moi moins","stx","Chanson","32 €",M+"72038299_katerine-and-dominique-a-manque-moi-moins"],
+["2026-12-15","20:30","Bertrand Belin, « Watt »","bda","Chanson","37,45 €",BA+"634244-bertrand-belin-watt"],
+["2026-12-16","20:00","Superbus","zen","Pop|Rock","",ZN+"SUPERBUS-21881"],
+["2026-12-16","20:00","Zélie","stx","Pop","29,90 €",SK+"43149418-zelie-at-salle-maxi-stereolux"],
+["2026-12-16","20:30","Bertrand Belin, « Watt »","bda","Chanson","37,45 €",BA+"634244-bertrand-belin-watt"],
+["2026-12-16","20:30","This Will Destroy You + We Left In June","fer","Rock","",F+"this-will-destroy-you-we-left-in-june/5348"],
+["2026-12-17","20:00","The Dire Straits Experience","zen","Rock|Tribute","",ZN+"THE%20DIRE%20STRAITS%20EXPERIENCE-21908"],
+["2026-12-17","20:30","Bertrand Belin, « Watt »","bda","Chanson","",BA+"634244-bertrand-belin-watt","Complet"],
+["2026-12-17","20:30","Zinée + Noham","fer","Rap & R&B","",F+"zinee/5219"],
+["2026-12-18","20:30","Jean Terechkova (release party) + DICA, Toxyblue, Lowbass, Scale9","fer","Électro","",F+"lena-presente-jean-terechkova-origine/5381"],
+["2026-12-18","20:00","Ajna","bks","Pop","26,50 €",SK+"43257144-ajna-at-la-barakason"],
+["2026-12-18","20:30","Hugal & CJ Beth","jdv","Chanson|Pop","",'https://www.jardindeverre.fr/spectacles/hugal-cj-beth/'],
+["2026-12-18","21:00","Arkitects Failure + We Left In June","bar","Rock|Metal","",SK+"43490308-arkitects-failure-at-le-barouf"],
+["2026-12-18","20:30","Miossec","gr","Chanson|Rock","",'https://www.jds.fr/la-roche-sur-yon/concerts/pop-folk/miossec-1864730_A'],
+["2026-12-19","19:00","Boomin Fest : RnBoi, La Rvfleuze, Nono La Grinta, Ask4Gwen, Arch","zen","Rap & R&B","",ZN+"BOOMIN%20FEST-22380"],
+["2026-12-19","19:00","Arkona, Seth, The Great Old Ones","fer","Metal","",F+"arkona-seth-the-great-old-ones/5368"],
+["2026-12-19","22:30","Foqsa Bounce (psytechno)","fer","Électro","",F+"foqsa-bounce/5424"],
+["2026-12-19","21:00","Boum Boom #5","qm","Électro","",QM+"boum-boom-5"],
+["2026-12-20","19:00","Web + Shin","fer","Rock|Pop","",F+"web/5386"],
+["2026-12-26","19:00","Le Concert de Noël #15","zin","Divers","",'https://www.jds.fr/montaigu-vendee/concerts/concerts-de-noel/le-concert-de-noel-15-le-zinor-1869054_A'],
+["2026-12-30","","Harry Potter 6 en ciné-concert","zen","Classique","",ZN+"HARRY%20POTTER%206-21221"],
+["2026-12-31","22:00","Nouvel an : Cane Corso x Rayquaza","fer","Électro","",F+"nye-2027-cane-corso-x-rayquaza/5401"],
+["2027-01-02","20:00","Cosmic Company : After New Year","fer","Électro","",F+"cosmic-company-after-nouvel-an-27/5417"],
+["2027-01-06","20:00","Disiz","zen","Rap & R&B","38 à 72 €",ZN+"DISIZ-22000"],
+["2027-01-06","20:30","Quatuor romantique, Orchestre National des Pays de la Loire","tha","Classique","16 à 20 €",'https://unidivers.fr/event/quatuor-romantique-musique-montaigu-vendee-vendee-2027-01-06/'],
+["2027-01-07","20:00","Camille + 1re partie","stx","Chanson","36 à 40 €",M+"12891618_camille-1ere-partie-642634","Complet"],
+["2027-01-07","20:30","MÜ + Hamasaari","fer","Rock","",F+"mu-hamasaari/5380"],
+["2027-01-08","20:00","Toujours Vivant : 500 choristes chantent Johnny","zen","Chanson|Tribute","",'https://www.jds.fr/nantes/concerts/chanson-francaise/toujours-vivant-500-choristes-chantent-avec-johnny-hallyday-tournee-1433942_A'],
+["2027-01-08","","Vigilante","mac","Divers","",SK+"43562173-vigilante-44-at-la-motte-aux-cochons"],
+["2027-01-09","20:30","So Floyd, The Pink Floyd Show","zen","Rock|Tribute","",'https://www.jds.fr/nantes/concerts/pop-folk/so-floyd-the-pink-floyd-show-tournee-1200881_A'],
+["2027-01-10","","Belle Époque + The Discord","aks","Punk & noise","",SK+"43337915-belle-epoque-hxc-at-ak-shelter"],
+["2027-01-11","20:00","Florent Pagny","zen","Chanson","42 à 82 €",SK+"42323906-florent-pagny-at-zenith-de-nantes-metropole"],
+["2027-01-12","20:00","Florent Pagny","zen","Chanson","",SK+"42323907-florent-pagny-at-zenith-de-nantes-metropole"],
+["2027-01-13","","Linh","car","Pop","",SK+"42775283-linh-at-la-carriere"],
+["2027-01-13","","De Michel Berger à France Gall","zen","Chanson|Tribute","",'https://www.jds.fr/nantes/concerts/chanson-francaise/de-michel-berger-a-france-gall-tribute-de-michel-a-france-1502879_A'],
+["2027-01-14","","Génération Céline","zen","Chanson|Tribute","",SK+"42972570-generation-celine-at-zenith-de-nantes-metropole"],
+["2027-01-14","20:30","André Manoukian, « La Sultane »","bda","Jazz","",BA+"674338-andre-manoukian-pour-la-sultane-en-quartet"],
+["2027-01-15","20:00","Izïa + 1re partie","stx","Rock|Pop","32 €",M+"50222564_izia-1ere-partie-1209877"],
+["2027-01-15","20:30","The Bridge, closing party","pan","Jazz","11 à 15 €",PN+"the-bridge-closing-party/"],
+["2027-01-15","20:30","Unsafe + Hilldale (sortie de résidence)","fer","Divers","",F+"sortie-de-residence-unsafe-hilldale/5411"],
+["2027-01-16","20:30","No Pain No Pain + Hanry","fer","Rock","",F+"no-pain-no-pain-hanry/5364"],
+["2027-01-16","20:30","Cotonete + Atomic Mates","qm","Soul, funk & blues|Jazz","Gratuit avec la carte Quai M",QM+"cotonete"],
+["2027-01-17","16:00","Casse-Noisette, ballet et orchestre","zen","Classique","",ZN+"CASSE%20NOISETTE-21506"],
+["2027-01-17","","Grift","ccr","Metal","",SK+"43559307-grift-swe-at-cold-crash"],
+["2027-01-19","20:30","Nicolas Jules, 30 ans","bda","Chanson","",BA+"741647-nicolas-jules-30-ans"],
+["2027-01-19","20:30","Mon Brel préféré","jea","Chanson|Tribute","14 à 22 €",M+"concertchanson-francaise-mon-brel-prefere"],
+["2027-01-20","20:30","Mon Gainsbourg préféré","jea","Chanson|Tribute","14 à 22 €",M+"concertchanson-francaise-mon-gainsbourg-prefere"],
+["2027-01-21","20:30","Aloïse Sauvage + 1re partie","stx","Pop|Chanson","19,80 €",M+"aloise-sauvage-1ere-partie"],
+["2027-01-21","20:30","Myra, Garçon, Printemps","fer","Pop|Soul, funk & blues","25 €",F+"myra/5347"],
+["2027-01-21","20:00","Dom La Nena","sof","Folk & monde","",'https://billetterie.lasoufflerie.org/agenda/256-Dom-La-Nena'],
+["2027-01-21","","Raphaël","cap","Chanson","",SK+"43457970-raphael-fr-at-espace-culturel-capellia"],
+["2027-01-21","20:00","One Night of Queen, Wembley Show","zen","Rock|Tribute","",'https://www.jds.fr/nantes/concerts/rock/one-night-of-queen-wembley-show-948047_A'],
+["2027-01-22","20:00","Luther, Sublime Tour + 1re partie","stx","Rap & R&B","31 €",M+"luther-1ere-partie-9297225"],
+["2027-01-22","20:30","It It Anita + Mickle Muckle","fer","Punk & noise","",F+"it-it-anita/5372"],
+["2027-01-22","20:30","La Jungle + 1re partie","qm","Punk & noise","",QM+"la-jungle"],
+["2027-01-22","20:00","Forever, tribute to Michael Jackson","zen","Pop|Tribute","",'https://www.jds.fr/nantes/concerts/rock/forever-tribute-to-michael-jackson-tournee-1118447_A'],
+["2027-01-23","20:00","Rounhaa, Sublime Tour + 1re partie","stx","Rap & R&B","",M+"28096510_rounhaa-1ere-partie"],
+["2027-01-23","20:30","Fallen Lillies + Les Hommes Crabes","fer","Rock","",F+"fallen-lillies-les-hommes-crabes/5392"],
+["2027-01-23","20:30","Kid Francescoli + Woody","qm","Électro|Pop","",QM+"kid-francescoli-0"],
+["2027-01-23","","Red Cardell","bsh","Rock|Folk & monde","",SK+"43427475-red-cardell-at-black-shelter-shelt"],
+["2027-01-23","","Parallyx","zin","Rock","",SK+"43546099-parallyx-at-le-zinor"],
+["2027-01-24","","The Foreign Resort (Cabaret Fantôme)","aks","Rock","",SK+"43472556-foreign-resort-at-ak-shelter"],
+["2027-01-26","20:30","Juliette Magnevasoa","bda","Chanson","13 à 18 €",BA+"741766-juliette-magnevasoa"],
+["2027-01-27","20:30","Cølibri (release party) + 1re partie","stx","Électro","14,80 €",M+"12099232_colibri-1ere-partie"],
+["2027-01-27","20:30","Electric Pyramid","fer","Rock","",F+"electric-pyramid/5397"],
+["2027-01-27","19:00","Trajectoires : sessions d'impro danse et musique","pan","Jazz","",PN+"trajectoires-sessions-dimpro-danse-et-musique/"],
+["2027-01-27","20:00","Robot Rock Alive, Daft Punk tribute","zen","Électro|Tribute","",'https://www.jds.fr/nantes/concerts/electro/robot-rock-alive-daft-punk-tribute-1585202_A'],
+["2027-01-28","","Christophe Maé","zen","Chanson|Pop","",SK+"42906576-christophe-mae-at-zenith-de-nantes-metropole"],
+["2027-01-28","20:30","Les Louanges + Mimosa","fer","Pop|Soul, funk & blues","23,90 €",F+"les-louanges/5284"],
+["2027-01-28","20:30","Thomas Fersen","bda","Chanson","",BA+"741780-thomas-fersen"],
+["2027-01-28","20:30","Jerron Paxton + 1re partie","qm","Soul, funk & blues","",QM+"jerron-paxton","Complet"],
+["2027-01-29","20:30","Requin Chagrin","fer","Pop","",F+"requin-chagrin/5387"],
+["2027-01-29","20:30","Building Instrument + Amelia Tabei","pan","Jazz","",PN+"building-instrument-amelia-tabei/"],
+["2027-01-29","20:30","Pomme + Bells Larsen","qm","Pop","",QM+"pomme-1","Complet"],
+["2027-01-30","20:30","The Ocean","fer","Metal","",F+"the-ocean/5391"],
+["2027-01-30","20:30","Guillaume Perret, « From Silence »","pan","Jazz|Électro","10 à 22 €",M+"29849893_saison-pannonica-guillaume-perret-from-silence"],
+["2027-01-30","20:30","Altın Gün + 1re partie","qm","Folk & monde|Rock","",QM+"altin-gun"],
+["2027-01-31","19:00","Electric Callboy","zen","Metal","",SK+"43238104-electric-callboy-at-zenith-de-nantes-metropole"],
+["2027-02-02","20:30","Geoffrey Le Goaziou (release party)","bda","Chanson","",BA+"741801-geoffrey-le-goaziou"],
+["2027-02-03","20:30","Lee Fields + 1re partie","qm","Soul, funk & blues","",QM+"lee-fields"],
+["2027-02-03","","Joachim Horsley","tsl","Jazz|Classique","",'https://www.jds.fr/cholet/concerts/joachim-horsley-1773209_A'],
+["2027-02-04","20:00","Feu! Chatterton","zen","Chanson|Rock","50 €",SK+"43097166-feu-chatterton-at-zenith-de-nantes-metropole"],
+["2027-02-04","20:30","Archimède + Manu de Nars","fer","Pop|Rock","",F+"archimede-manu-de-nars/5412"],
+["2027-02-04","20:30","HK, « Le jour où j'ai rencontré Brel »","bda","Chanson","",BA+"741815-hk-le-jour-ou-jai-rencontre-brel"],
+["2027-02-04","20:30","Pierre de Maere + 1re partie","qm","Pop","",QM+"pierre-de-maere","Bientôt complet"],
+["2027-02-05","","Bernard Lavilliers","zen","Chanson","",SK+"43059196-bernard-lavilliers-at-zenith-de-nantes-metropole"],
+["2027-02-05","20:30","Kervegans + Booze Brothers","fer","Folk & monde|Punk & noise","",F+"kervegans-booze-brothers/5402"],
+["2027-02-05","20:30","Marches étendues","pan","Jazz","",PN+"marches-etendues/"],
+["2027-02-05","20:30","Triggerfinger + 1re partie","qm","Rock","",QM+"triggerfinger"],
+["2027-02-05","","Biga*Ranx","car","Reggae","",SK+"43536403-bigaranx-at-la-carriere"],
+["2027-02-06","20:00","Grand Corps Malade","zen","Chanson|Rap & R&B","",SK+"42931872-grand-corps-malade-at-zenith-de-nantes-metropole"],
+["2027-02-06","20:00","Pierre de Maere + 1re partie","stx","Pop","32 €",M+"11377132_pierre-de-maere-1ere-partie-2455354"],
+["2027-02-06","20:30","The Last Internationale","fer","Rock","",F+"the-last-internationale-1/5299"],
+["2027-02-06","20:30","Marguerite + 1re partie","qm","Pop","",QM+"marguerite","Complet"],
+["2027-02-07","17:30","Nicole Mitchell & Ballaké Sissoko, Bamako*Chicago Sound System","pan","Jazz|Folk & monde","",PN+"nicole-mitchell-ballake-sissoko-bamakochicago-sound-system/"],
+["2027-02-08","20:30","The Black Dahlia Murder, Fuming Mouth, Celestial Sanctuary","fer","Metal","",F+"the-black-dahlia-murder-fuming-mouth-celestial-sanctuary/5319"],
+["2027-02-10","20:30","Noé Preszow","fer","Chanson","",F+"noe-preszow/5363"],
+["2027-02-10","20:30","Gauvain Sers","bda","Chanson","",BA+"672105-gauvain-sers"],
+// Zénith, au-delà de deux mois
+["2027-02-12","","Kyo","zen","Pop|Rock","",SK+"42924985-kyo-at-zenith-de-nantes-metropole"],
+["2027-02-15","","Deep Purple + Jayler","zen","Rock","",ZN+"DEEP%20PURPLE-21067"],
+["2027-02-17","","Gaëtan Roussel","zen","Pop|Rock","",SK+"42995154-gaetan-roussel-at-zenith-de-nantes-metropole"],
+["2027-02-19","","Hoshi","zen","Pop|Chanson","",SK+"42935687-hoshi-at-zenith-de-nantes-metropole"],
+["2027-02-20","15:00 et 20:00","Celtic Legends, 25th Anniversary Tour","zen","Folk & monde","dès 39 €",M+"59445907_celtic-legends-25th-anniversary-tour"],
+["2027-02-24","","Ninho","zen","Rap & R&B","dès 45 €",SK+"43296916-ninho-at-zenith-de-nantes-metropole"],
+["2027-02-25","","Ninho","zen","Rap & R&B","dès 45 €",SK+"43296917-ninho-at-zenith-de-nantes-metropole"],
+["2027-02-26","","La Fève","zen","Rap & R&B","dès 39 €",ZN+"LA%20FEVE-22426"],
+["2027-03-10","","Patrick Fiori","zen","Chanson","",SK+"42912265-patrick-fiori-at-zenith-de-nantes-metropole"],
+["2027-03-12","","L2B","zen","Rap & R&B","",SK+"42939910-l2b-at-zenith-de-nantes-metropole"],
+["2027-03-13","19:00","Sources Fest","zen","Divers","40 à 65 €",M+"13794945_sources-fest"],
+["2027-03-14","","Magic System","zen","Folk & monde","",SK+"43159006-magic-system-at-zenith-de-nantes-metropole"],
+["2027-03-19","","Keblack","zen","Rap & R&B","",SK+"43169517-keblack-at-zenith-de-nantes-metropole"],
+["2027-03-21","","Marine","zen","Pop","",SK+"42956448-marine-at-zenith-de-nantes-metropole"],
+["2027-03-31","","Christophe Maé","zen","Chanson|Pop","",SK+"43278434-christophe-mae-at-zenith-de-nantes-metropole"],
+["2027-04-01","","Ibrahim Maalouf","zen","Jazz","",SK+"42887109-ibrahim-maalouf-at-zenith-de-nantes-metropole"],
+["2027-04-02","","Les Années 80, la tournée","zen","Pop|Tribute","",SK+"43012474-les-annees-80-la-tournee-20252026-at-zenith-de-nantes-metropole"],
+["2027-04-03","","Aldebert","zen","Chanson","dès 29 €",SK+"42996953-aldebert-at-zenith-de-nantes-metropole"],
+["2027-04-08","","Deluxe","zen","Soul, funk & blues","",ZN+"DELUXE-21760"],
+["2027-04-10","","Nouvel Orage","zen","Divers","",ZN+"NOUVEL%20ORAGE%20-22134"],
+["2027-04-11","","Keen'V","zen","Pop","",SK+"42827866-keenv-at-zenith-de-nantes-metropole"],
+["2027-04-12","","Sabaton","zen","Metal","",SK+"43255420-sabaton-at-zenith-de-nantes-metropole"],
+["2027-04-13","","Simple Minds + Level 42","zen","Rock|Pop","",SK+"43398370-simple-minds-at-zenith-de-nantes-metropole"],
+["2027-04-15","","Tayc","zen","Rap & R&B","dès 39 €",SK+"43293253-tayc-at-zenith-de-nantes-metropole"],
+["2027-04-16","","Tayc","zen","Rap & R&B","dès 39 €",SK+"43219731-tayc-at-zenith-de-nantes-metropole"],
+["2027-04-18","","Le Lac des Cygnes, ballet et orchestre","zen","Classique","",ZN+"LE%20LAC%20DES%20CYGNES%20-21761"],
+["2027-04-24","","Star Academy","zen","Pop","",SK+"43452560-star-academy-at-zenith-de-nantes-metropole"],
+["2027-04-27","","Mosimann","zen","Électro","",ZN+"MOSIMANN-22064"],
+["2027-04-28","","Vianney","zen","Chanson|Pop","",SK+"43278440-vianney-at-zenith-de-nantes-metropole"],
+["2027-04-29","","Vianney","zen","Chanson|Pop","",SK+"43243473-vianney-at-zenith-de-nantes-metropole"],
+["2027-04-30","","Vianney","zen","Chanson|Pop","",SK+"43235107-vianney-at-zenith-de-nantes-metropole"],
+["2027-05-13","","PLK","zen","Rap & R&B","",SK+"43439858-plk-at-zenith-de-nantes-metropole"],
+["2027-05-14","","MEUTE","zen","Électro","",SK+"43226829-meute-at-zenith-de-nantes-metropole"],
+["2027-05-20","","Suzane","zen","Pop|Électro","",ZN+"SUZANE-22131"],
+["2027-05-26","","Clair Obscur : Expedition 33, A Painted Symphony","zen","Classique","",ZN+"Clair%20Obscur%20:%20Expedition%2033%20%E2%80%93%20A%20Painted%20Symphony-22540"],
+["2027-05-28","","Hubert-Félix Thiéfaine","zen","Rock|Chanson","",ZN+"HUBERT-FELIX%20THIEFAINE-22143"],
+["2027-06-07","","Fontaines D.C.","zen","Rock","",ZN+"FONTAINES%20D.C.-22774"],
+["2027-06-10","","Covertramp","zen","Rock|Tribute","",SK+"43309807-covertramp-at-zenith-de-nantes-metropole"],
+["2027-09-12","","Julien Clerc","zen","Chanson","",SK+"42507712-julien-clerc-at-zenith-de-nantes-metropole"],
+["2027-10-01","","Jok'Air","zen","Rap & R&B","",ZN+"JOK%27AIR%20-22226"],
+["2027-10-02","","Zazie","zen","Pop|Chanson","",SK+"43434498-zazie-at-zenith-de-nantes-metropole"],
+["2027-10-09","","Angèle","zen","Pop","",SK+"43389825-angele-at-zenith-de-nantes-metropole"],
+["2027-10-10","","Angèle","zen","Pop","",SK+"43405152-angele-at-zenith-de-nantes-metropole"],
+["2027-10-15","","Bigflo & Oli","zen","Rap & R&B","",ZN+"BIGFLO%20%26%20OLI-21802"],
+["2027-10-28","","Ninho","zen","Rap & R&B","",SK+"43446755-ninho-at-zenith-de-nantes-metropole"],
+["2027-11-05","","Gaël Faye","zen","Rap & R&B|Chanson","",ZN+"GAEL%20FAYE-22055"],
+["2027-11-14","","Interstellar Live, ciné-concert","zen","Classique","",ZN+"INTERSTELLAR%20LIVE%20-22126"],
+["2027-11-18","","Claudio Capeo","zen","Chanson","",SK+"43430044-claudio-capeo-at-zenith-de-nantes-metropole"],
+["2027-11-20","","Jenifer","zen","Pop","",ZN+"JENIFER-22457"],
+["2027-11-23","","Charlotte Cardin","zen","Pop","",ZN+"CHARLOTTE%20CARDIN-22583"],
+["2027-11-25","","Christophe Willem","zen","Pop","",SK+"43230518-christophe-willem-at-zenith-de-nantes-metropole"],
+["2027-12-08","","Leto","zen","Rap & R&B","",ZN+"LETO-22791"]
+].map(r=>({d:r[0],t:r[1],a:r[2],v:r[3],g:r[4].split("|"),p:r[5],u:r[6],s:r[7]||""}));
+
+const CITIES=["Nantes","Cholet","La Roche-sur-Yon","Montaigu"];
+const TYPES=[["salle","Petites salles"],["bar","Bars"],["zenith","Zénith"]];
+const GENRES=["Rock","Metal","Punk & noise","Pop","Chanson","Rap & R&B","Électro","Jazz","Soul, funk & blues","Folk & monde","Reggae","Classique","Tribute","Divers"];
+const KEY="concerts-filtres-v1";
+let st={c:[],ty:[],g:[],q:"",hf:false};
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)st={...st,...s,q:""}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const $=id=>document.getElementById(id);
+
+const chips=(el,list,key,cls)=>{el.innerHTML=list.map(x=>{const v=Array.isArray(x)?x[0]:x,l=Array.isArray(x)?x[1]:x;return `<button class="c ${cls}" data-v="${esc(v)}" aria-pressed="${st[key].includes(v)}">${esc(l)}</button>`}).join("");
+  el.onclick=e=>{const b=e.target.closest("button");if(!b)return;const v=b.dataset.v,a=st[key];const i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);b.setAttribute("aria-pressed",i<0);save();render()}};
+chips($("fCity"),CITIES,"c","t");chips($("fType"),TYPES,"ty","t");chips($("fGenre"),GENRES,"g","");
+$("hideFull").checked=st.hf;
+$("hideFull").onchange=e=>{st.hf=e.target.checked;save();render()};
+$("q").oninput=e=>{st.q=e.target.value.trim().toLowerCase();render()};
+$("gAll").onclick=()=>{st.g=[];save();chips($("fGenre"),GENRES,"g","");render()};
+$("gtog").onclick=e=>{const g=$("fGenre"),o=g.classList.toggle("shut");e.currentTarget.setAttribute("aria-expanded",!o)};
+
+const now=new Date();const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+const pd=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const lim2=new Date(today);lim2.setMonth(lim2.getMonth()+2);
+const lim12=new Date(today);lim12.setFullYear(lim12.getFullYear()+1);
+const fD=new Intl.DateTimeFormat("fr-FR",{weekday:"short"}),fM=new Intl.DateTimeFormat("fr-FR",{month:"long",year:"numeric"});
+const TL={salle:"Petite salle",bar:"Bar",zenith:"Zénith"};
+
+function render(){
+  const out=E.filter(e=>{const v=V[e.v],dt=pd(e.d);
+    if(dt<today)return false;
+    if(v[2]==="zenith"?dt>lim12:dt>lim2)return false;
+    if(st.c.length&&!st.c.includes(v[1]))return false;
+    if(st.ty.length&&!st.ty.includes(v[2]))return false;
+    if(st.g.length&&!e.g.some(g=>st.g.includes(g)))return false;
+    if(st.hf&&e.s==="Complet")return false;
+    if(st.q&&!(e.a+" "+v[0]+" "+v[1]).toLowerCase().includes(st.q))return false;
+    return true}).sort((a,b)=>a.d.localeCompare(b.d)||(a.t||"99").localeCompare(b.t||"99"));
+  $("count").textContent=out.length+(out.length>1?" concerts":" concert");
+  if(!out.length){$("list").innerHTML=`<p class="empty">Aucun concert ne correspond à ces filtres. Essaie d'ajouter un style ou une ville, ou retire la recherche.</p>`;return}
+  const by={};out.forEach(e=>{const k=e.d.slice(0,7);(by[k]=by[k]||[]).push(e)});
+  $("list").innerHTML=Object.keys(by).map(k=>{const m=fM.format(pd(k+"-01"));
+    return `<h2 class="mo">${esc(m.charAt(0).toUpperCase()+m.slice(1))}</h2><div class="grid">${by[k].map(card).join("")}</div>`}).join("");
+}
+function card(e){const v=V[e.v],dt=pd(e.d),ty=v[2];
+  return `<article class="tk ${ty==="zenith"?"z":ty==="bar"?"b":""}">
+  <div class="stub"><span class="dw">${esc(fD.format(dt).replace(".",""))}</span><span class="dn">${dt.getDate()}</span>${e.t?`<span class="tm">${esc(e.t.replace(":","h"))}</span>`:""}</div>
+  <div class="bd"><p class="ar">${esc(e.a)}</p><p class="ve">${esc(v[0])} · ${esc(v[1])}</p>
+  <div class="tags"><span class="tg ty">${TL[ty]}</span>${e.g.map(g=>`<span class="tg">${esc(g)}</span>`).join("")}</div>
+  <div class="ft">${e.p?`<span class="pr">${esc(e.p)}</span>`:""}${e.s?`<span class="st ${e.s==="Complet"?"":"soon"}">${esc(e.s)}</span>`:""}<a class="go" href="${esc(e.u)}" target="_blank" rel="noopener">Infos et billets →</a></div></div></article>`}
+// ---- Alertes artistes ----
+const ORI={"Nantes":[47.218,-1.554],"Cholet":[47.060,-0.879],"La Roche-sur-Yon":[46.670,-1.426],"Montaigu":[46.974,-1.309]};
+const MORE={"Angers":[47.478,-0.563],"Rennes":[48.117,-1.678],"Saint-Nazaire":[47.273,-2.214],"Le Mans":[48.006,0.199],"Laval":[48.073,-0.770],"Tours":[47.394,0.685],"Poitiers":[46.580,0.340],"Niort":[46.323,-0.459],"La Rochelle":[46.160,-1.151],"Les Sables-d'Olonne":[46.497,-1.783],"Vannes":[47.658,-2.760],"Lorient":[47.748,-3.370],"Quimper":[47.996,-4.102],"Brest":[48.390,-4.486],"Saint-Brieuc":[48.514,-2.765],"Caen":[49.183,-0.370],"Rouen":[49.443,1.100],"Paris":[48.857,2.352],"Orléans":[47.903,1.909],"Bordeaux":[44.838,-0.579],"Limoges":[45.834,1.262],"Lyon":[45.764,4.836],"Toulouse":[43.605,1.444],"Marseille":[43.296,5.370],"Montpellier":[43.611,3.877],"Lille":[50.629,3.057],"Strasbourg":[48.573,7.752],"Nice":[43.710,7.262],"Bruxelles":[50.850,4.352],"Londres":[51.507,-0.128],"Amsterdam":[52.370,4.895],"Copenhague":[55.676,12.568],"Berlin":[52.520,13.405],"Barcelone":[41.385,2.173]};
+const ALLC={...ORI,...MORE};
+const findC=n=>{const k=Object.keys(ALLC).find(c=>norm(c)===norm(n));return k?[k,ALLC[k]]:null};
+$("aCities").innerHTML=Object.keys(ALLC).map(c=>`<option value="${esc(c)}"></option>`).join("");
+const km=(a,b)=>{const R=6371,r=x=>x*Math.PI/180,dl=r(b[0]-a[0]),dn=r(b[1]-a[1]);const h=Math.sin(dl/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dn/2)**2;return Math.round(2*R*Math.asin(Math.sqrt(h)))};
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+const slugId=s=>norm(s).replace(/ /g,"-").slice(0,60)||"artiste";
+const fDay=new Intl.DateTimeFormat("fr-FR",{weekday:"short",day:"numeric",month:"long",year:"numeric"});
+function localHits(name){const n=norm(name);if(n.length<2)return[];return E.filter(e=>pd(e.d)>=today&&norm(e.a).includes(n))}
+function showLocal(){const name=$("aName").value.trim(),el=$("aLocal");if(!name){el.textContent="";return}
+  const fc=findC($("aFrom").value),r=+$("aKm").value||200;
+  const h=localHits(name).filter(e=>!fc||km(fc[1],ORI[V[e.v][1]])<=r);
+  el.innerHTML=h.length?`<b>Dans l'agenda${fc?"":" (distance à confirmer)"} :</b> `+h.map(e=>`<a href="${esc(e.u)}" target="_blank" rel="noopener">${esc(fDay.format(pd(e.d)))}, ${esc(V[e.v][0])}</a>`).join(" · "):`Aucune date de « ${esc(name)} » dans l'agenda actuel. Crée une alerte sur la page Claude pour être prévenu dès qu'une date est annoncée.`}
+$("aSearch").onclick=showLocal;
+$("aName").oninput=()=>{clearTimeout(window.__t);window.__t=setTimeout(showLocal,250)};
+$("af").onsubmit=e=>{e.preventDefault();showLocal()};
+
+$("venues").innerHTML=Object.values(V).map(v=>`<li><a href="${esc(v[3])}" target="_blank" rel="noopener">${esc(v[0])}</a> · ${esc(v[1])}</li>`).join("");
+render();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>

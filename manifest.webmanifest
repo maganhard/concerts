@@ -1,0 +1,16 @@
+{
+  "name": "Concerts Nantes, Cholet, Vendée",
+  "short_name": "Concerts",
+  "description": "Prochains concerts à Nantes, Cholet, La Roche-sur-Yon, Montaigu et au Zénith de Nantes.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fbfbf8",
+  "theme_color": "#ff3d7f",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
